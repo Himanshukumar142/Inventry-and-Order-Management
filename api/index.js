@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
-import { register, login, getProfile } from './controllers/auth.js';
+import { register, login, getProfile, updateProfile } from './controllers/auth.js';
 import { getProducts, createProduct, updateProduct, deleteProduct } from './controllers/products.js';
 import { placeOrder, getOrders, updateOrderStatus } from './controllers/orders.js';
 import { authenticateToken, requireRole } from './middleware/auth.js';
@@ -18,6 +18,7 @@ app.use(express.json());
 app.post('/api/auth/register', register);
 app.post('/api/auth/login', login);
 app.get('/api/auth/profile', authenticateToken, getProfile);
+app.put('/api/auth/profile', authenticateToken, updateProfile);
 
 // Products
 app.get('/api/products', authenticateToken, getProducts);

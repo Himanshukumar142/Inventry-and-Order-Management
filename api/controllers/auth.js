@@ -112,3 +112,47 @@ export async function getProfile(req, res) {
     return res.status(500).json({ error: 'Internal server error retrieving profile: ' + error.message });
   }
 }
+
+/**
+ * Updates the profile of the currently authenticated user.
+ * Supports updating name, email, and optionally setting a new password.
+ */
+export async function updateProfile(req, res) {
+  const { name, email, newPassword } = req.body;
+  const userId = req.user.id;
+
+  if (!name || !email) {
+    return res.status(400).json({ error: 'Name and email are required.' });
+  }
+
+  try {
+    // 1. Check if email is in use by another user
+    const emailCheck = await query('SELECT id FROM users WHERE email = $1 AND id <> $2', [email, userId]);
+    if (emailCheck.rows.length > 0) {
+      return res.status(400).json({ error: 'Email is already in use by another account.' });
+    }
+
+    let updateResult;
+
+    // 2. Hash password if a new one is provided
+    if (newPassword && newPassword.trim() !== '') {
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+      updateResult = await query(
+        'UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4 RETURNING id, email, name, role',
+        [name, email, passwordHash, userId]
+      );
+    } else {
+      updateResult = await query(
+        'UPDATE users SET name = $1, email = $2 WHERE id = $3 RETURNING id, email, name, role',
+        [name, email, userId]
+      );
+    }
+
+    return res.json({
+      message: 'Profile updated successfully.',
+      user: updateResult.rows[0]
+    });
+  } catch (error) {
+    return res.status(500).json({ error: 'Failed to update profile: ' + error.message });
+  }
+}

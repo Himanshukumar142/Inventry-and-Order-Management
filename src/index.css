@@ -770,3 +770,227 @@ a {
   padding: 0.4rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
+
+/* --- PREMIUM ENHANCEMENTS FOR ADMIN COMMAND CENTER --- */
+
+/* Pulse effects for live notifications */
+.pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  position: relative;
+}
+.pulse-dot.danger {
+  background-color: var(--accent-danger);
+  box-shadow: 0 0 8px var(--accent-danger);
+  animation: pulse-danger 2s infinite;
+}
+.pulse-dot.warning {
+  background-color: var(--accent-warning);
+  box-shadow: 0 0 8px var(--accent-warning);
+  animation: pulse-warning 2s infinite;
+}
+.pulse-dot.success {
+  background-color: var(--accent-success);
+  box-shadow: 0 0 8px var(--accent-success);
+}
+
+@keyframes pulse-danger {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+@keyframes pulse-warning {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+  70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+/* AI demand predictor cards */
+.ai-engine-card {
+  position: relative;
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.12), rgba(15, 23, 42, 0.45));
+  border: 1px solid rgba(99, 102, 241, 0.2) !important;
+  overflow: hidden;
+  transition: transform var(--transition-normal), border-color var(--transition-normal);
+}
+.ai-engine-card:hover {
+  border-color: rgba(99, 102, 241, 0.4) !important;
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+}
+.ai-engine-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #6366f1, #a855f7, #10b981);
+}
+
+/* Simulated AI progress bar */
+.progress-bar-glowing {
+  height: 8px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  margin: 1rem 0;
+}
+.progress-bar-glowing-inner {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1, #a855f7, #10b981, #6366f1);
+  background-size: 300% 100%;
+  animation: gradient-flow 2s linear infinite;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+@keyframes gradient-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+/* Monospace Auditor Terminal Window */
+.terminal-window {
+  background-color: #080c14;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: var(--radius-md);
+  font-family: 'Courier New', Courier, monospace;
+  overflow: hidden;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
+  margin-top: 1rem;
+}
+.terminal-header {
+  background-color: rgba(15, 23, 42, 0.9);
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.terminal-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+.terminal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.terminal-dot.red { background-color: #ef4444; }
+.terminal-dot.yellow { background-color: #f59e0b; }
+.terminal-dot.green { background-color: #10b981; }
+.terminal-title {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.terminal-body {
+  padding: 1rem;
+  max-height: 250px;
+  overflow-y: auto;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #38bdf8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.terminal-line {
+  display: flex;
+  gap: 0.5rem;
+}
+.terminal-timestamp {
+  color: var(--text-muted);
+  user-select: none;
+}
+.terminal-prompt {
+  color: #f43f5e;
+  user-select: none;
+}
+.terminal-content {
+  color: #e2e8f0;
+}
+.terminal-content.success { color: #4ade80; }
+.terminal-content.warning { color: #facc15; }
+.terminal-content.danger { color: #f87171; }
+.terminal-content.info { color: #60a5fa; }
+
+.terminal-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background-color: #4ade80;
+  animation: terminal-blink 1s step-end infinite;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+@keyframes terminal-blink {
+  50% { opacity: 0; }
+}
+
+/* Sorting indicators */
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--transition-fast);
+}
+.sortable-header:hover {
+  color: var(--text-primary);
+}
+.sort-indicator {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--accent-primary);
+}
+
+/* Aggregate capacity meters */
+.capacity-gauge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.capacity-gauge-card {
+  background-color: rgba(15, 23, 42, 0.4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  text-align: center;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+.capacity-gauge-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+.capacity-gauge-title {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+.capacity-gauge-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-family: var(--font-display);
+  margin-bottom: 0.35rem;
+}
+.capacity-gauge-bar {
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.capacity-gauge-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
