@@ -12,28 +12,28 @@ import {
 const AdminDashboard = () => {
   const { token, user, login, showToast } = useAuth();
   
-  // Tab control state: 'overview', 'inventory', 'orders', 'profile'
+  
   const [activeTab, setActiveTab] = useState('overview');
   
-  // Data State
+  
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [restockLoading, setRestockLoading] = useState({});
 
-  // Profile Management State
+  
   const [profileName, setProfileName] = useState(user?.name || '');
   const [profileEmail, setProfileEmail] = useState(user?.email || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   
-  // UI State
+  
   const [expandedOrders, setExpandedOrders] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [currentProductId, setCurrentProductId] = useState(null);
 
-  // Form Fields State for products
+  
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -42,23 +42,23 @@ const AdminDashboard = () => {
   const [pricePerBaseUnit, setPricePerBaseUnit] = useState('');
   const [stockQuantity, setStockQuantity] = useState('');
 
-  // Advanced Inventory search & sorting
+  
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryDimension, setInventoryDimension] = useState('ALL');
   const [inventoryStockStatus, setInventoryStockStatus] = useState('ALL');
   const [sortColumn, setSortColumn] = useState('name');
   const [sortDirection, setSortDirection] = useState('asc');
 
-  // AI Stock Optimization Simulator
+  
   const [isSimulating, setIsSimulating] = useState(false);
   const [simulationProgress, setSimulationProgress] = useState(0);
   const [simulationComplete, setSimulationComplete] = useState(false);
   const [simulatedAlerts, setSimulatedAlerts] = useState([]);
 
-  // Terminal log search
+  
   const [terminalSearch, setTerminalSearch] = useState('');
 
-  // Align base units dynamically when dimension changes in form
+  
   useEffect(() => {
     if (dimension === 'WEIGHT') {
       setBaseUnit('kg');
@@ -69,7 +69,7 @@ const AdminDashboard = () => {
     }
   }, [dimension]);
 
-  // Sync profile details if user context changes
+  
   useEffect(() => {
     if (user) {
       setProfileName(user.name);
@@ -77,7 +77,7 @@ const AdminDashboard = () => {
     }
   }, [user]);
 
-  // Fetch Products & Orders
+  
   const fetchData = async () => {
     try {
       const headers = { 'Authorization': `Bearer ${token}` };
@@ -98,7 +98,7 @@ const AdminDashboard = () => {
     fetchData();
   }, [token]);
 
-  // Update Profile handler
+  
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
     if (!profileName || !profileEmail) {
@@ -142,7 +142,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Product Form handlers
+  
   const handleOpenCreateModal = () => {
     setModalMode('create');
     setCurrentProductId(null);
@@ -235,7 +235,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // One-click quick restock handler
+  
   const handleQuickRestock = async (product, restockAmt = 500) => {
     setRestockLoading(prev => ({ ...prev, [product.id]: true }));
     const currentStock = parseFloat(product.stockQuantity);
@@ -275,7 +275,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Process Order (Approve / Reject)
+  
   const handleProcessOrder = async (orderId, status) => {
     const actionText = status === 'APPROVED' ? 'approve' : 'reject';
     if (!window.confirm(`Are you sure you want to ${actionText} this order?`)) {
@@ -311,7 +311,7 @@ const AdminDashboard = () => {
     }));
   };
 
-  // Helpers
+  
   const formatINR = (val) => {
     const num = typeof val === 'string' ? parseFloat(val) : val;
     return new Intl.NumberFormat('en-IN', {
@@ -325,7 +325,7 @@ const AdminDashboard = () => {
     return parseFloat(val).toString();
   };
 
-  // KPI Calculations
+  
   const totalCatalogItems = products.length;
   const outOfStockCount = products.filter(p => parseFloat(p.stockQuantity) <= 0).length;
   const pendingOrdersCount = orders.filter(o => o.status === 'PENDING').length;
@@ -333,7 +333,7 @@ const AdminDashboard = () => {
     .filter(o => o.status === 'APPROVED')
     .reduce((sum, o) => sum + parseFloat(o.totalPrice), 0);
 
-  // Warehouse Max Capacity guidelines for gauges (simulated limits)
+  
   const MAX_CAPACITY = {
     L: 2000,
     mL: 100000,
@@ -348,7 +348,7 @@ const AdminDashboard = () => {
     return Math.min(Math.round(percent), 100);
   };
 
-  // Warehouse aggregate capacities calculations
+  
   const getWarehouseOccupancy = () => {
     let totalWeightKg = 0;
     let totalVolumeL = 0;
@@ -389,7 +389,7 @@ const AdminDashboard = () => {
 
   const occupancy = getWarehouseOccupancy();
 
-  // Get low stock items based on dimension thresholds
+  
   const lowStockThresholds = { kg: 200, g: 10000, L: 300, mL: 15000, items: 30 };
   const lowStockProducts = products.filter(p => {
     const stock = parseFloat(p.stockQuantity);
@@ -397,7 +397,7 @@ const AdminDashboard = () => {
     return stock < limit;
   });
 
-  // Dynamic SVG Trend Chart generator based on database APPROVED orders
+  
   const getTrendData = () => {
     const approved = orders
       .filter(o => o.status === 'APPROVED')
@@ -411,7 +411,7 @@ const AdminDashboard = () => {
 
     if (approved.length === 0) return null;
 
-    // Calculate running cumulative total
+    
     let runningTotal = 0;
     const points = approved.map(o => {
       runningTotal += o.value;
@@ -423,7 +423,7 @@ const AdminDashboard = () => {
       };
     });
 
-    // SVG Canvas box (Width: 400, Height: 150)
+    
     const paddingLeft = 50;
     const paddingRight = 20;
     const paddingTop = 20;
@@ -482,13 +482,13 @@ const AdminDashboard = () => {
 
   const trend = getTrendData();
 
-  // Run AI Stock Optimization & Prediction Engine simulation
+  
   const runStockSimulation = () => {
     setIsSimulating(true);
     setSimulationProgress(0);
     setSimulationComplete(false);
     
-    // Animate loading simulation bar
+    
     const interval = setInterval(() => {
       setSimulationProgress(prev => {
         if (prev >= 100) {
@@ -496,7 +496,7 @@ const AdminDashboard = () => {
           setIsSimulating(false);
           setSimulationComplete(true);
           
-          // Generate recommendations dynamically from actual current products and orders
+          
           const recommendations = products.map(p => {
             const qty = parseFloat(p.stockQuantity) || 0;
             const unit = p.baseUnit;
@@ -506,7 +506,7 @@ const AdminDashboard = () => {
             
             const limit = lowStockThresholds[unit] || 50;
             
-            // Count pending requested quantities
+            
             let blockedQty = 0;
             let blockedOrdersCount = 0;
             orders.filter(o => o.status === 'PENDING').forEach(o => {
@@ -558,7 +558,7 @@ const AdminDashboard = () => {
     }, 150);
   };
 
-  // Timeline Logs audit trail setup (constructed dynamically from orders and products)
+  
   const auditLogs = [];
   orders.forEach(o => {
     auditLogs.push({
@@ -578,7 +578,7 @@ const AdminDashboard = () => {
   });
   auditLogs.sort((a, b) => b.time - a.time);
 
-  // Sorting Handler
+  
   const handleSort = (col) => {
     if (sortColumn === col) {
       setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
@@ -588,7 +588,7 @@ const AdminDashboard = () => {
     }
   };
 
-  // Filter Catalog Products
+  
   const filteredProducts = products.filter(p => {
     const queryStr = inventorySearch.toLowerCase();
     const matchesSearch = p.name.toLowerCase().includes(queryStr) || 
@@ -611,7 +611,7 @@ const AdminDashboard = () => {
     return matchesSearch && matchesDimension && matchesStock;
   });
 
-  // Sort Catalog Products
+  
   const sortedProducts = [...filteredProducts].sort((a, b) => {
     let valA, valB;
     if (sortColumn === 'name') {
@@ -633,7 +633,7 @@ const AdminDashboard = () => {
     return 0;
   });
 
-  // Terminal auditor log export
+  
   const handleExportLogsCSV = (logsToExport) => {
     let csvContent = "data:text/csv;charset=utf-8,";
     csvContent += "Timestamp,Log Type,Audit Description,User Agent\n";
@@ -657,10 +657,10 @@ const AdminDashboard = () => {
     <div className="app-container">
       <Navbar />
       
-      {/* Sidebar and Grid Wrapper */}
+      {}
       <div style={{ display: 'flex', flex: 1, minHeight: 'calc(100vh - 70px)' }}>
         
-        {/* Sidebar Nav */}
+        {}
         <aside style={{ 
           width: '260px', 
           backgroundColor: '#131b2e', 
@@ -792,13 +792,13 @@ const AdminDashboard = () => {
           </div>
         </aside>
 
-        {/* Main Content Area */}
+        {}
         <main style={{ flex: 1, padding: '2rem 3rem', overflowY: 'auto' }}>
           
-          {/* TAB 0: OVERVIEW CONSOLE (NEW & UNIQUE) */}
+          {}
           {activeTab === 'overview' && (
             <div>
-              {/* Header */}
+              {}
               <div className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
                 <div className="dashboard-title-group">
                   <h2>Overview Command Center</h2>
@@ -806,7 +806,7 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              {/* KPI Cards */}
+              {}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
                 <div className="card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: 'rgba(99, 102, 241, 0.1)', color: 'var(--accent-primary)' }}>
@@ -851,10 +851,10 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              {/* Row 2: Warehouse capacity gauges & AI Optimizer Predictor */}
+              {}
               <div className="dashboard-grid" style={{ marginBottom: '2rem' }}>
                 
-                {/* Left: Capacity gauges */}
+                {}
                 <div className="card">
                   <div className="card-header" style={{ marginBottom: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -863,7 +863,7 @@ const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Aggregate Dials Section */}
+                  {}
                   <div className="capacity-gauge-grid">
                     <div className="capacity-gauge-card">
                       <div className="capacity-gauge-title">Weight capacity</div>
@@ -899,7 +899,7 @@ const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Individual products scrollable list */}
+                  {}
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
                     Individual Stock Levels
                   </div>
@@ -922,7 +922,7 @@ const AdminDashboard = () => {
                                 {formatQuantity(p.stockQuantity)} / {MAX_CAPACITY[p.baseUnit]} {p.baseUnit} ({percent}%)
                               </span>
                             </div>
-                            {/* Visual Progress Bar */}
+                            {}
                             <div style={{ width: '100%', height: '6px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
                               <div style={{ 
                                 width: `${percent}%`, 
@@ -939,7 +939,7 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
-                {/* Right: AI Demand Predictor Engine */}
+                {}
                 <div className="card ai-engine-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div className="card-header" style={{ marginBottom: '1rem', borderBottom: 'none', paddingBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1028,10 +1028,10 @@ const AdminDashboard = () => {
                 </div>
               </div>
 
-              {/* Row 3: Sales trend SVG chart & System Audit Logs timeline */}
+              {}
               <div className="dashboard-grid equal">
                 
-                {/* Sales Revenue Trend Plot */}
+                {}
                 <div className="card">
                   <div className="card-header" style={{ marginBottom: '1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1040,7 +1040,7 @@ const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {/* SVG Custom Chart */}
+                  {}
                   <div style={{ display: 'flex', justifyContent: 'center', position: 'relative' }}>
                     {!trend ? (
                       <div style={{ height: '150px', display: 'flex', alignItems: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
@@ -1049,24 +1049,24 @@ const AdminDashboard = () => {
                     ) : (
                       <div style={{ width: '100%' }}>
                         <svg viewBox="0 0 400 150" style={{ width: '100%', height: '150px' }}>
-                          {/* Grid Lines */}
+                          {}
                           <line x1="50" y1="20" x2="380" y2="20" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
                           <line x1="50" y1="65" x2="380" y2="65" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
                           <line x1="50" y1="110" x2="380" y2="110" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
                           <line x1="50" y1="125" x2="380" y2="125" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
                           
-                          {/* Y Axis labels */}
+                          {}
                           <text x="5" y="25" fill="var(--text-muted)" fontSize="7">{formatINR(trend.maxTotal)}</text>
                           <text x="5" y="70" fill="var(--text-muted)" fontSize="7">{formatINR(trend.maxTotal / 2)}</text>
                           <text x="5" y="125" fill="var(--text-muted)" fontSize="7">₹0</text>
 
-                          {/* Chart Glow Area */}
+                          {}
                           <path
                             d={trend.areaPath}
                             fill="url(#chart-area-grad)"
                           />
 
-                          {/* Line Chart Path */}
+                          {}
                           <path 
                             d={trend.linePath} 
                             fill="none" 
@@ -1075,7 +1075,7 @@ const AdminDashboard = () => {
                             strokeLinecap="round"
                           />
 
-                          {/* Dots */}
+                          {}
                           {trend.coords.map((c, i) => (
                             <circle 
                               key={i} 
@@ -1090,7 +1090,7 @@ const AdminDashboard = () => {
                             </circle>
                           ))}
 
-                          {/* Definitions */}
+                          {}
                           <defs>
                             <linearGradient id="chart-grad" x1="0%" y1="0%" x2="100%" y2="100%">
                               <stop offset="0%" stopColor="#6366f1" />
@@ -1113,7 +1113,7 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
-                {/* Audit Logs System Monospace Terminal Window */}
+                {}
                 <div className="card">
                   <div className="card-header" style={{ marginBottom: '0.5rem', borderBottom: 'none', paddingBottom: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1122,7 +1122,7 @@ const AdminDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Terminal Search and Action bar */}
+                  {}
                   <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
                     <div style={{ position: 'relative', flexGrow: 1 }}>
                       <Search size={12} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -1199,7 +1199,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* TAB 1: INVENTORY CATALOG */}
+          {}
           {activeTab === 'inventory' && (
             <div>
               <div className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
@@ -1214,7 +1214,7 @@ const AdminDashboard = () => {
                 </button>
               </div>
 
-              {/* Advanced search and filters bar */}
+              {}
               <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '1rem' }}>
                   <div style={{ position: 'relative' }}>
@@ -1375,7 +1375,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* TAB 2: QUOTATIONS & AUDITS */}
+          {}
           {activeTab === 'orders' && (
             <div>
               <div className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
@@ -1446,7 +1446,7 @@ const AdminDashboard = () => {
                         </div>
                       </div>
 
-                      {/* Verification details drawer with Step-by-Step Math Solver */}
+                      {}
                       {expandedOrders[o.id] && (
                         <div className="order-details-drawer">
                           <div style={{ fontWeight: 700, marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -1502,7 +1502,7 @@ const AdminDashboard = () => {
                             </tbody>
                           </table>
 
-                          {/* Mathematical audit breakdown */}
+                          {}
                           <div style={{ marginTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '0.75rem' }}>
                             <div style={{ fontWeight: 700, fontSize: '0.75rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
                               Step-by-Step Conversion Audit Solver:
@@ -1548,7 +1548,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
-          {/* TAB 3: ADMIN PROFILE & SETTINGS */}
+          {}
           {activeTab === 'profile' && (
             <div>
               <div className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
@@ -1663,7 +1663,7 @@ const AdminDashboard = () => {
         </main>
       </div>
 
-      {/* Create/Edit Product Modal */}
+      {}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

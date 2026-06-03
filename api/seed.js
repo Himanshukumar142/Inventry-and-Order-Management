@@ -5,7 +5,7 @@ async function seed() {
   console.log('[Seeder] Starting database seeding...');
 
   try {
-    // 1. Create Admin User if missing
+    
     const adminEmail = 'admin@aasamedchem.com';
     const adminCheck = await pool.query('SELECT id FROM users WHERE email = $1', [adminEmail]);
     if (adminCheck.rows.length === 0) {
@@ -19,7 +19,7 @@ async function seed() {
       console.log('[Seeder] Admin user already exists.');
     }
 
-    // 2. Create Seller User if missing
+    
     const sellerEmail = 'seller@aasamedchem.com';
     const sellerCheck = await pool.query('SELECT id FROM users WHERE email = $1', [sellerEmail]);
     if (sellerCheck.rows.length === 0) {
@@ -33,7 +33,7 @@ async function seed() {
       console.log('[Seeder] Seller user already exists.');
     }
 
-    // 3. Seed Products
+    
     const products = [
       {
         sku: 'CHEM-ETH-L',
@@ -41,8 +41,8 @@ async function seed() {
         description: 'Industrial and laboratory grade pure ethanol solvent.',
         dimension: 'VOLUME',
         baseUnit: 'L',
-        pricePerBaseUnit: '450.00000000', // ₹450 per Liter
-        stockQuantity: '1200.00000000'    // 1200 Liters
+        pricePerBaseUnit: '450.00000000', 
+        stockQuantity: '1200.00000000'    
       },
       {
         sku: 'CHEM-SOD-KG',
@@ -50,8 +50,8 @@ async function seed() {
         description: 'High-purity NaCl for buffer preparation and laboratory assays.',
         dimension: 'WEIGHT',
         baseUnit: 'kg',
-        pricePerBaseUnit: '180.00000000', // ₹180 per Kilogram
-        stockQuantity: '500.00000000'     // 500 Kilograms
+        pricePerBaseUnit: '180.00000000', 
+        stockQuantity: '500.00000000'     
       },
       {
         sku: 'CHEM-ASP-G',
@@ -59,8 +59,8 @@ async function seed() {
         description: 'Active Pharmaceutical Ingredient (API) powder.',
         dimension: 'WEIGHT',
         baseUnit: 'g',
-        pricePerBaseUnit: '4.50000000',   // ₹4.50 per gram
-        stockQuantity: '25000.00000000'   // 25,000 grams (25 kg)
+        pricePerBaseUnit: '4.50000000',   
+        stockQuantity: '25000.00000000'   
       },
       {
         sku: 'CHEM-ACE-ML',
@@ -68,8 +68,8 @@ async function seed() {
         description: 'High-precision chromatography solvent.',
         dimension: 'VOLUME',
         baseUnit: 'mL',
-        pricePerBaseUnit: '0.85000000',   // ₹0.85 per milliliter
-        stockQuantity: '50000.00000000'   // 50,000 mL (50 Liters)
+        pricePerBaseUnit: '0.85000000',   
+        stockQuantity: '50000.00000000'   
       },
       {
         sku: 'CHEM-GLA-PCS',
@@ -77,8 +77,8 @@ async function seed() {
         description: 'Heat-resistant labware for mixing and heating chemical liquids.',
         dimension: 'COUNT',
         baseUnit: 'items',
-        pricePerBaseUnit: '220.00000000', // ₹220 per Beaker
-        stockQuantity: '150.00000000'     // 150 Beakers
+        pricePerBaseUnit: '220.00000000', 
+        stockQuantity: '150.00000000'     
       },
       {
         sku: 'CHEM-PIP-PCS',
@@ -86,8 +86,8 @@ async function seed() {
         description: 'Precise volume transfer pipettes made of soda-lime glass.',
         dimension: 'COUNT',
         baseUnit: 'items',
-        pricePerBaseUnit: '110.00000000', // ₹110 per Pipette
-        stockQuantity: '80.00000000'      // 80 Pipettes
+        pricePerBaseUnit: '110.00000000', 
+        stockQuantity: '80.00000000'      
       }
     ];
 
@@ -101,7 +101,7 @@ async function seed() {
         );
         console.log(`[Seeder] Created product SKU: ${p.sku} (${p.name})`);
       } else {
-        // Reset stock and price for demonstration purposes
+        
         await pool.query(
           'UPDATE products SET price_per_base_unit = $1, stock_quantity = $2, updated_at = CURRENT_TIMESTAMP WHERE sku = $3',
           [p.pricePerBaseUnit, p.stockQuantity, p.sku]

@@ -1,9 +1,7 @@
 import { query } from '../db.js';
 import { getDimensionForUnit } from '../utils/conversions.js';
 
-/**
- * Retrieve products list using raw SQL. Supports optional search and dimension filters.
- */
+
 export async function getProducts(req, res) {
   const { search, dimension } = req.query;
 
@@ -35,9 +33,7 @@ export async function getProducts(req, res) {
   }
 }
 
-/**
- * Creates a new product. (Admin only)
- */
+
 export async function createProduct(req, res) {
   const { sku, name, description, dimension, baseUnit, pricePerBaseUnit, stockQuantity } = req.body;
 
@@ -51,7 +47,7 @@ export async function createProduct(req, res) {
   }
 
   try {
-    // Check SKU uniqueness
+    
     const checkResult = await query('SELECT id FROM products WHERE sku = $1', [sku]);
     if (checkResult.rows.length > 0) {
       return res.status(400).json({ error: `Product SKU '${sku}' already exists.` });
@@ -73,22 +69,20 @@ export async function createProduct(req, res) {
   }
 }
 
-/**
- * Updates an existing product. (Admin only)
- */
+
 export async function updateProduct(req, res) {
   const { id } = req.params;
   const { sku, name, description, dimension, baseUnit, pricePerBaseUnit, stockQuantity } = req.body;
 
   try {
-    // Check if product exists
+    
     const prodCheck = await query('SELECT dimension, base_unit AS "baseUnit", sku FROM products WHERE id = $1', [id]);
     const product = prodCheck.rows[0];
     if (!product) {
       return res.status(404).json({ error: 'Product not found.' });
     }
 
-    // Verify unit alignment if units or dimensions are updated
+    
     const finalDimension = dimension !== undefined ? dimension : product.dimension;
     const finalBaseUnit = baseUnit !== undefined ? baseUnit : product.baseUnit;
     const expectedDimension = getDimensionForUnit(finalBaseUnit);
@@ -97,7 +91,7 @@ export async function updateProduct(req, res) {
       return res.status(400).json({ error: `Unit '${finalBaseUnit}' is not valid for dimension '${finalDimension}'.` });
     }
 
-    // Verify SKU uniqueness if changing
+    
     if (sku && sku !== product.sku) {
       const existingSku = await query('SELECT id FROM products WHERE sku = $1', [sku]);
       if (existingSku.rows.length > 0) {
@@ -105,7 +99,7 @@ export async function updateProduct(req, res) {
       }
     }
 
-    // Construct dynamic update statement
+    
     const updateClauses = [];
     const params = [];
 
@@ -123,7 +117,7 @@ export async function updateProduct(req, res) {
       return res.json({ message: 'No updates provided.' });
     }
 
-    // Add ID to params
+    
     params.push(id);
     const sql = `UPDATE products SET ${updateClauses.join(', ')}, updated_at = CURRENT_TIMESTAMP 
                  WHERE id = $${params.length} 
@@ -140,9 +134,7 @@ export async function updateProduct(req, res) {
   }
 }
 
-/**
- * Deletes a product. (Admin only)
- */
+
 export async function deleteProduct(req, res) {
   const { id } = req.params;
 

@@ -2,10 +2,7 @@ import Decimal from 'decimal.js';
 import { pool, query } from '../db.js';
 import { areUnitsCompatible, convertQuantity } from '../utils/conversions.js';
 
-/**
- * Places a new order/quotation using a raw SQL transaction.
- * Row locks products using FOR UPDATE to prevent race conditions.
- */
+
 export async function placeOrder(req, res) {
   const { items } = req.body;
   const userId = req.user.id;
@@ -14,13 +11,13 @@ export async function placeOrder(req, res) {
     return res.status(400).json({ error: 'Order must contain at least one product item.' });
   }
 
-  // Obtain a dedicated client from the pool to execute a transaction
+  
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
 
-    // 1. Create the main order record first with placeholder price (0)
+    
     const orderInsert = await client.query(
       'INSERT INTO orders (user_id, status, total_price) VALUES ($1, \'PENDING\', 0) RETURNING id',
       [userId]
@@ -30,7 +27,7 @@ export async function placeOrder(req, res) {
     let orderTotalPrice = new Decimal(0);
     const itemsCreated = [];
 
-    // 2. Loop through each item to validate, deduct stock, and calculate prices
+    
     for (const item of items) {
       const { productId, orderedQuantity, orderedUnit } = item;
 
@@ -43,7 +40,7 @@ export async function placeOrder(req, res) {
         throw new Error('Quantity must be greater than zero.');
       }
 
-      // Lock the product row FOR UPDATE to prevent concurrent modifications
+      
       const productResult = await client.query(
         'SELECT id, name, sku, base_unit AS "baseUnit", price_per_base_unit AS "pricePerBaseUnit", stock_quantity AS "stockQuantity" FROM products WHERE id = $1 FOR UPDATE',
         [productId]
@@ -54,35 +51,35 @@ export async function placeOrder(req, res) {
         throw new Error(`Product with ID '${productId}' not found.`);
       }
 
-      // Check unit compatibility
+      
       if (!areUnitsCompatible(orderedUnit, product.baseUnit)) {
         throw new Error(`Incompatible unit: cannot order ${product.name} in '${orderedUnit}' (base unit is '${product.baseUnit}').`);
       }
 
-      // Convert quantity to base unit
+      
       const baseQuantity = convertQuantity(quantityDecimal, orderedUnit, product.baseUnit);
 
-      // Verify stock
+      
       const currentStock = new Decimal(product.stockQuantity);
       if (currentStock.lt(baseQuantity)) {
         throw new Error(`Insufficient stock for '${product.name}'. Available: ${currentStock.toString()} ${product.baseUnit}, Requested: ${baseQuantity.toString()} ${product.baseUnit} (${quantityDecimal.toString()} ${orderedUnit}).`);
       }
 
-      // Price math
+      
       const conversionMultiplier = convertQuantity(new Decimal(1), orderedUnit, product.baseUnit);
       const pricePerOrderedUnit = new Decimal(product.pricePerBaseUnit).mul(conversionMultiplier);
       const itemTotalPrice = quantityDecimal.mul(pricePerOrderedUnit);
 
       orderTotalPrice = orderTotalPrice.add(itemTotalPrice);
 
-      // Deduct stock in database
+      
       const updatedStock = currentStock.sub(baseQuantity);
       await client.query(
         'UPDATE products SET stock_quantity = $1 WHERE id = $2',
         [updatedStock.toString(), productId]
       );
 
-      // Insert OrderItem
+      
       const itemInsert = await client.query(
         `INSERT INTO order_items (order_id, product_id, ordered_quantity, ordered_unit, base_quantity, price_per_ordered_unit, item_total_price) 
          VALUES ($1, $2, $3, $4, $5, $6, $7) 
@@ -95,7 +92,7 @@ export async function placeOrder(req, res) {
       itemsCreated.push(createdItem);
     }
 
-    // 3. Update the main order total price
+    
     await client.query(
       'UPDATE orders SET total_price = $1 WHERE id = $2',
       [orderTotalPrice.toString(), orderId]
@@ -121,16 +118,13 @@ export async function placeOrder(req, res) {
   }
 }
 
-/**
- * Retrieves orders.
- * Admin views all orders. Seller views their own.
- */
+
 export async function getOrders(req, res) {
   const userId = req.user.id;
   const userRole = req.user.role;
 
   try {
-    // 1. Fetch orders
+    
     let ordersSql = `
       SELECT o.id, o.user_id AS "userId", o.status, o.total_price AS "totalPrice", o.created_at AS "createdAt",
              u.name AS "userName", u.email AS "userEmail"
@@ -153,7 +147,7 @@ export async function getOrders(req, res) {
       return res.json({ orders: [] });
     }
 
-    // 2. Fetch items for all fetched orders to avoid N+1 queries
+    
     const orderIds = orders.map(o => o.id);
     const itemsResult = await query(
       `SELECT oi.id, oi.order_id AS "orderId", oi.product_id AS "productId", 
@@ -169,7 +163,7 @@ export async function getOrders(req, res) {
 
     const items = itemsResult.rows;
 
-    // 3. Group items by order
+    
     const ordersWithItems = orders.map((o) => {
       const orderItems = items
         .filter(item => item.orderId === o.id)
@@ -209,10 +203,7 @@ export async function getOrders(req, res) {
   }
 }
 
-/**
- * Updates order status (APPROVED / REJECTED).
- * Restocks products dynamically on REJECTED.
- */
+
 export async function updateOrderStatus(req, res) {
   const { id } = req.params;
   const { status } = req.body;
@@ -226,7 +217,7 @@ export async function updateOrderStatus(req, res) {
   try {
     await client.query('BEGIN');
 
-    // 1. Fetch order details
+    
     const orderResult = await client.query(
       'SELECT id, status FROM orders WHERE id = $1 FOR UPDATE',
       [id]
@@ -241,7 +232,7 @@ export async function updateOrderStatus(req, res) {
       throw new Error(`Order has already been processed with status: ${order.status}`);
     }
 
-    // 2. Restock products if rejected
+    
     if (status === 'REJECTED') {
       const itemsResult = await client.query(
         'SELECT product_id AS "productId", base_quantity AS "baseQuantity" FROM order_items WHERE order_id = $1',
@@ -268,7 +259,7 @@ export async function updateOrderStatus(req, res) {
       }
     }
 
-    // 3. Update order status
+    
     const updateResult = await client.query(
       'UPDATE orders SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, status, total_price AS "totalPrice"',
       [status, id]

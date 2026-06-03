@@ -1,4 +1,4 @@
-/* Premium Vanilla CSS Design System - AasaMedChem */
+
 
 :root {
   --bg-primary: #0b0f19;
@@ -771,9 +771,9 @@ a {
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-/* --- PREMIUM ENHANCEMENTS FOR ADMIN COMMAND CENTER --- */
 
-/* Pulse effects for live notifications */
+
+
 .pulse-dot {
   width: 10px;
   height: 10px;
@@ -807,7 +807,7 @@ a {
   100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
 }
 
-/* AI demand predictor cards */
+
 .ai-engine-card {
   position: relative;
   background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.12), rgba(15, 23, 42, 0.45));
@@ -829,7 +829,7 @@ a {
   background: linear-gradient(90deg, #6366f1, #a855f7, #10b981);
 }
 
-/* Simulated AI progress bar */
+
 .progress-bar-glowing {
   height: 8px;
   background-color: rgba(255, 255, 255, 0.05);
@@ -852,7 +852,7 @@ a {
   100% { background-position: 100% 50%; }
 }
 
-/* Monospace Auditor Terminal Window */
+
 .terminal-window {
   background-color: #080c14;
   border: 1px solid rgba(148, 163, 184, 0.12);
@@ -932,7 +932,7 @@ a {
   50% { opacity: 0; }
 }
 
-/* Sorting indicators */
+
 .sortable-header {
   cursor: pointer;
   user-select: none;
@@ -948,7 +948,7 @@ a {
   color: var(--accent-primary);
 }
 
-/* Aggregate capacity meters */
+
 .capacity-gauge-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
