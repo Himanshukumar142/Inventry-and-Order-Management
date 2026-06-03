@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../App.jsx';
 import Navbar from '../components/Navbar.jsx';
 import { 
-  Search, ShoppingCart, Trash2, CheckCircle2, History, Package, Eye, EyeOff, Loader2 
+  Search, ShoppingCart, Trash2, CheckCircle2, History, Package, Eye, EyeOff, Loader2,
+  TrendingUp, Sparkles, Award, DollarSign, ArrowUpDown, Filter, HelpCircle
 } from 'lucide-react';
 
 const UNIT_GROUPS = {
@@ -28,6 +29,8 @@ const SellerDashboard = () => {
 
   const [search, setSearch] = useState('');
   const [dimensionFilter, setDimensionFilter] = useState('');
+  const [sortKey, setSortKey] = useState('name');
+  const [fastFilter, setFastFilter] = useState('ALL');
 
   const [cart, setCart] = useState([]);
 
@@ -88,6 +91,7 @@ const SellerDashboard = () => {
         pricePerOrderedUnit: 0,
         itemTotalPrice: 0,
         isStockAvailable: true,
+        stockPercentUsed: 0,
         error: ''
       };
     }
@@ -102,12 +106,14 @@ const SellerDashboard = () => {
     const pricePerOrderedUnit = pricePerBase * convRateToBase;
 
     const itemTotalPrice = quantity * pricePerOrderedUnit;
+    const stockPercentUsed = availableStock > 0 ? Math.min(Math.round((baseQuantity / availableStock) * 100), 100) : 0;
 
     return {
       baseQuantity,
       pricePerOrderedUnit,
       itemTotalPrice,
       isStockAvailable,
+      stockPercentUsed,
       error: !isStockAvailable 
         ? `Limit Exceeded: Max stock is ${availableStock.toString()} ${product.baseUnit}` 
         : ''
@@ -213,6 +219,46 @@ const SellerDashboard = () => {
     return UNIT_GROUPS.COUNT;
   };
 
+  // Seller Agent KPI Stats
+  const pendingQuotesCount = orders.filter(o => o.status === 'PENDING').length;
+  const approvedRevenueSum = orders.filter(o => o.status === 'APPROVED').reduce((sum, o) => sum + parseFloat(o.totalPrice), 0);
+  const commissionEstimate = approvedRevenueSum * 0.02; 
+  const completedQuotesCount = orders.filter(o => o.status === 'APPROVED').length;
+
+  // Sorting and Fast-filtering products
+  const getSortedProducts = () => {
+    let list = [...products];
+
+    if (fastFilter === 'LOW') {
+      const lowStockThresholds = { kg: 200, g: 10000, L: 300, mL: 15000, items: 30 };
+      list = list.filter(p => {
+        const stock = parseFloat(p.stockQuantity);
+        const limit = lowStockThresholds[p.baseUnit] || 50;
+        return stock < limit;
+      });
+    } else if (fastFilter === 'VOLUME') {
+      list = list.filter(p => p.dimension === 'VOLUME');
+    } else if (fastFilter === 'WEIGHT') {
+      list = list.filter(p => p.dimension === 'WEIGHT');
+    }
+
+    list.sort((a, b) => {
+      if (sortKey === 'name') {
+        return a.name.localeCompare(b.name);
+      } else if (sortKey === 'price_asc') {
+        return parseFloat(a.pricePerBaseUnit) - parseFloat(b.pricePerBaseUnit);
+      } else if (sortKey === 'price_desc') {
+        return parseFloat(b.pricePerBaseUnit) - parseFloat(a.pricePerBaseUnit);
+      } else if (sortKey === 'stock_desc') {
+        return parseFloat(b.stockQuantity) - parseFloat(a.stockQuantity);
+      }
+      return 0;
+    });
+
+    return list;
+  };
+
+  const sortedProducts = getSortedProducts();
   const cartTotal = cart.reduce((sum, item) => sum + item.itemTotalPrice, 0);
 
   return (
@@ -220,16 +266,59 @@ const SellerDashboard = () => {
       <Navbar />
 
       <main className="main-content">
-        <div className="dashboard-header">
+        <div className="dashboard-header" style={{ marginBottom: '1.5rem' }}>
           <div className="dashboard-title-group">
-            <h2>Seller Agent Terminal</h2>
+            <h2>Seller Agent Command Center</h2>
             <p>Browse chemistry inventory, perform conversions on-the-fly, and place quotations.</p>
+          </div>
+        </div>
+
+        {/* Seller Agent KPI Panel */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+          <div className="card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', borderLeft: '3px solid var(--accent-primary)' }}>
+            <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: 'rgba(99, 102, 241, 0.1)', color: 'var(--accent-primary)' }}>
+              <ShoppingCart size={22} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Draft Cart Total</div>
+              <h3 style={{ fontSize: '1.35rem', color: 'var(--text-primary)' }}>{formatINR(cartTotal)}</h3>
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', borderLeft: '3px solid var(--accent-warning)' }}>
+            <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: 'var(--accent-warning)' }}>
+              <History size={22} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>My Pending Quotes</div>
+              <h3 style={{ fontSize: '1.35rem' }}>{pendingQuotesCount} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>proposals</span></h3>
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', borderLeft: '3px solid var(--accent-success)' }}>
+            <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--accent-success)' }}>
+              <TrendingUp size={22} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>My Approved Revenue</div>
+              <h3 style={{ fontSize: '1.35rem', color: 'var(--accent-success)' }}>{formatINR(approvedRevenueSum)}</h3>
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', borderLeft: '3px solid var(--accent-secondary)' }}>
+            <div style={{ padding: '0.75rem', borderRadius: '10px', backgroundColor: 'rgba(168, 85, 247, 0.1)', color: 'var(--accent-secondary)' }}>
+              <Award size={22} />
+            </div>
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Commission Est. (2%)</div>
+              <h3 style={{ fontSize: '1.35rem', color: 'var(--accent-secondary)' }}>{formatINR(commissionEstimate)}</h3>
+            </div>
           </div>
         </div>
 
         <div className="dashboard-grid">
           <div>
-            <div className="search-filter-row">
+            <div className="search-filter-row" style={{ marginBottom: '1rem' }}>
               <div style={{ position: 'relative', flex: 1 }}>
                 <Search 
                   size={16} 
@@ -247,7 +336,7 @@ const SellerDashboard = () => {
                   placeholder="Search by product name or SKU..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  style={{ paddingLeft: '2.5rem', width: '100%' }}
+                  style={{ paddingLeft: '2.5rem', width: '100%', height: '42px' }}
                 />
               </div>
 
@@ -255,21 +344,98 @@ const SellerDashboard = () => {
                 className="input-control"
                 value={dimensionFilter}
                 onChange={(e) => setDimensionFilter(e.target.value)}
+                style={{ width: '150px', height: '42px' }}
               >
                 <option value="">All Dimensions</option>
                 <option value="WEIGHT">WEIGHT</option>
                 <option value="VOLUME">VOLUME</option>
                 <option value="COUNT">COUNT</option>
               </select>
+
+              <select
+                className="input-control"
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value)}
+                style={{ width: '150px', height: '42px' }}
+              >
+                <option value="name">Sort by Name</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="stock_desc">Stock: High to Low</option>
+              </select>
+            </div>
+
+            {/* Fast Filters Row */}
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
+              <button 
+                className="btn" 
+                style={{ 
+                  padding: '0.35rem 0.75rem', 
+                  fontSize: '0.75rem', 
+                  borderRadius: '20px', 
+                  backgroundColor: fastFilter === 'ALL' ? 'var(--accent-primary)' : 'rgba(255,255,255,0.04)',
+                  color: 'white',
+                  border: fastFilter === 'ALL' ? 'none' : '1px solid var(--border-color)',
+                  height: '28px'
+                }}
+                onClick={() => setFastFilter('ALL')}
+              >
+                All Products
+              </button>
+              <button 
+                className="btn" 
+                style={{ 
+                  padding: '0.35rem 0.75rem', 
+                  fontSize: '0.75rem', 
+                  borderRadius: '20px', 
+                  backgroundColor: fastFilter === 'LOW' ? 'var(--accent-warning)' : 'rgba(255,255,255,0.04)',
+                  color: 'white',
+                  border: fastFilter === 'LOW' ? 'none' : '1px solid var(--border-color)',
+                  height: '28px'
+                }}
+                onClick={() => setFastFilter('LOW')}
+              >
+                ⚠️ Low Stock Alerts
+              </button>
+              <button 
+                className="btn" 
+                style={{ 
+                  padding: '0.35rem 0.75rem', 
+                  fontSize: '0.75rem', 
+                  borderRadius: '20px', 
+                  backgroundColor: fastFilter === 'VOLUME' ? 'var(--accent-secondary)' : 'rgba(255,255,255,0.04)',
+                  color: 'white',
+                  border: fastFilter === 'VOLUME' ? 'none' : '1px solid var(--border-color)',
+                  height: '28px'
+                }}
+                onClick={() => setFastFilter('VOLUME')}
+              >
+                💧 Liquids / Volume
+              </button>
+              <button 
+                className="btn" 
+                style={{ 
+                  padding: '0.35rem 0.75rem', 
+                  fontSize: '0.75rem', 
+                  borderRadius: '20px', 
+                  backgroundColor: fastFilter === 'WEIGHT' ? 'var(--accent-success)' : 'rgba(255,255,255,0.04)',
+                  color: 'white',
+                  border: fastFilter === 'WEIGHT' ? 'none' : '1px solid var(--border-color)',
+                  height: '28px'
+                }}
+                onClick={() => setFastFilter('WEIGHT')}
+              >
+                ⚖️ Solids / Weight
+              </button>
             </div>
 
             <div className="product-grid">
-              {products.length === 0 ? (
+              {sortedProducts.length === 0 ? (
                 <div style={{ gridColumn: 'span 2', textAlign: 'center', color: 'var(--text-secondary)', padding: '3rem' }}>
                   No matching products found in inventory.
                 </div>
               ) : (
-                products.map((p) => {
+                sortedProducts.map((p) => {
                   const input = calculatorInputs[p.id] || { quantity: '', unit: p.baseUnit };
                   const calc = calculateCardDetails(p);
                   const isStockOut = parseFloat(p.stockQuantity) <= 0;
@@ -346,6 +512,22 @@ const SellerDashboard = () => {
                                 <div className="calc-price-display" style={{ borderTop: '1px dashed rgba(255,255,255,0.05)', paddingTop: '0.25rem', marginTop: '0.25rem' }}>
                                   <span>Calculated Cost:</span>
                                   <span className="calc-price-value">{formatINR(calc.itemTotalPrice)}</span>
+                                </div>
+
+                                {/* Visual Stock Reserve occupancy bar */}
+                                <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '0.5rem', marginTop: '0.5rem' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+                                    <span>Stock reserve demand:</span>
+                                    <span>{calc.stockPercentUsed}%</span>
+                                  </div>
+                                  <div style={{ width: '100%', height: '4px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '2px', overflow: 'hidden' }}>
+                                    <div style={{ 
+                                      width: `${calc.stockPercentUsed}%`, 
+                                      height: '100%', 
+                                      backgroundColor: calc.stockPercentUsed > 80 ? 'var(--accent-danger)' : calc.stockPercentUsed > 40 ? 'var(--accent-warning)' : 'var(--accent-primary)',
+                                      transition: 'width 0.3s ease'
+                                    }} />
+                                  </div>
                                 </div>
                               </>
                             )}
@@ -457,54 +639,83 @@ const SellerDashboard = () => {
                     No historical orders found.
                   </div>
                 ) : (
-                  orders.map((o) => (
-                    <div key={o.id} style={{ padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'rgba(0,0,0,0.1)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                          ID: <span style={{ fontFamily: 'monospace' }}>{o.id.substring(0, 8)}...</span>
-                        </span>
-                        <span className={`badge badge-${o.status.toLowerCase()}`} style={{ fontSize: '0.65rem' }}>
-                          {o.status}
-                        </span>
-                      </div>
+                  orders.map((o) => {
+                    let dotClass = 'success';
+                    if (o.status === 'PENDING') dotClass = 'warning';
+                    else if (o.status === 'REJECTED') dotClass = 'danger';
 
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                        Date: {new Date(o.createdAt).toLocaleString('en-IN')}
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
-                        <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                          Value: <span style={{ color: 'var(--accent-success)' }}>{formatINR(o.totalPrice)}</span>
-                        </span>
-                        
-                        <button 
-                          className="btn btn-secondary" 
-                          style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem' }}
-                          onClick={() => setExpandedOrders(prev => ({ ...prev, [o.id]: !prev[o.id] }))}
-                        >
-                          {expandedOrders[o.id] ? <EyeOff size={10} /> : <Eye size={10} />}
-                          <span>{expandedOrders[o.id] ? 'Hide' : 'Items'}</span>
-                        </button>
-                      </div>
-
-                      {expandedOrders[o.id] && (
-                        <div style={{ 
-                          marginTop: '0.5rem', 
-                          paddingTop: '0.5rem', 
-                          borderTop: '1px dashed var(--border-color)',
-                          fontSize: '0.75rem',
-                          color: 'var(--text-secondary)'
-                        }}>
-                          {o.items.map(item => (
-                            <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
-                              <span>{item.product.name} (x{formatQuantity(item.orderedQuantity)} {item.orderedUnit})</span>
-                              <span>{formatINR(item.itemTotalPrice)}</span>
-                            </div>
-                          ))}
+                    return (
+                      <div key={o.id} style={{ padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'rgba(0,0,0,0.1)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            ID: <span style={{ fontFamily: 'monospace' }}>{o.id.substring(0, 8)}...</span>
+                          </span>
+                          <span className={`badge badge-${o.status.toLowerCase()}`} style={{ fontSize: '0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <span className={`pulse-dot ${dotClass}`}></span>
+                            {o.status}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  ))
+
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          Date: {new Date(o.createdAt).toLocaleString('en-IN')}
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>
+                            Value: <span style={{ color: 'var(--accent-success)' }}>{formatINR(o.totalPrice)}</span>
+                          </span>
+                          
+                          <button 
+                            className="btn btn-secondary" 
+                            style={{ padding: '0.2rem 0.4rem', fontSize: '0.7rem' }}
+                            onClick={() => setExpandedOrders(prev => ({ ...prev, [o.id]: !prev[o.id] }))}
+                          >
+                            {expandedOrders[o.id] ? <EyeOff size={10} /> : <Eye size={10} />}
+                            <span>{expandedOrders[o.id] ? 'Hide' : 'Items'}</span>
+                          </button>
+                        </div>
+
+                        {expandedOrders[o.id] && (
+                          <div style={{ 
+                            marginTop: '0.5rem', 
+                            paddingTop: '0.5rem', 
+                            borderTop: '1px dashed var(--border-color)',
+                            fontSize: '0.75rem',
+                            color: 'var(--text-secondary)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.4rem'
+                          }}>
+                            {o.items.map(item => {
+                              const orderedUnit = item.orderedUnit;
+                              const baseUnit = item.product?.baseUnit || item.orderedUnit;
+                              const conversionMap = {
+                                g: { g: 1, kg: 0.001 },
+                                kg: { g: 1000, kg: 1 },
+                                mL: { mL: 1, L: 0.001 },
+                                L: { mL: 1000, L: 1 },
+                                items: { items: 1 }
+                              };
+                              const multiplier = conversionMap[orderedUnit]?.[baseUnit] || 1;
+
+                              return (
+                                <div key={item.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '0.3rem' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    <span>{item.product.name}</span>
+                                    <span>{formatINR(item.itemTotalPrice)}</span>
+                                  </div>
+                                  <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', fontFamily: 'monospace', marginTop: '0.15rem' }}>
+                                    Formula: {formatQuantity(item.orderedQuantity)} {orderedUnit} × {formatINR(item.pricePerOrderedUnit)}/{orderedUnit}
+                                    {orderedUnit !== baseUnit && ` (converted from ${baseUnit} rate)`}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
