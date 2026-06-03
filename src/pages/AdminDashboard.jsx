@@ -578,6 +578,61 @@ const AdminDashboard = () => {
   });
   auditLogs.sort((a, b) => b.time - a.time);
 
+  // Sorting Handler
+  const handleSort = (col) => {
+    if (sortColumn === col) {
+      setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(col);
+      setSortDirection('asc');
+    }
+  };
+
+  // Filter Catalog Products
+  const filteredProducts = products.filter(p => {
+    const queryStr = inventorySearch.toLowerCase();
+    const matchesSearch = p.name.toLowerCase().includes(queryStr) || 
+                          p.sku.toLowerCase().includes(queryStr) || 
+                          (p.description && p.description.toLowerCase().includes(queryStr));
+    
+    const matchesDimension = inventoryDimension === 'ALL' || p.dimension === inventoryDimension;
+    
+    const stock = parseFloat(p.stockQuantity) || 0;
+    const limit = lowStockThresholds[p.baseUnit] || 50;
+    let matchesStock = true;
+    if (inventoryStockStatus === 'OUT') {
+      matchesStock = stock <= 0;
+    } else if (inventoryStockStatus === 'LOW') {
+      matchesStock = stock > 0 && stock < limit;
+    } else if (inventoryStockStatus === 'OK') {
+      matchesStock = stock >= limit;
+    }
+
+    return matchesSearch && matchesDimension && matchesStock;
+  });
+
+  // Sort Catalog Products
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    let valA, valB;
+    if (sortColumn === 'name') {
+      valA = a.name.toLowerCase();
+      valB = b.name.toLowerCase();
+    } else if (sortColumn === 'sku') {
+      valA = a.sku.toLowerCase();
+      valB = b.sku.toLowerCase();
+    } else if (sortColumn === 'price') {
+      valA = parseFloat(a.pricePerBaseUnit) || 0;
+      valB = parseFloat(b.pricePerBaseUnit) || 0;
+    } else if (sortColumn === 'stock') {
+      valA = parseFloat(a.stockQuantity) || 0;
+      valB = parseFloat(b.stockQuantity) || 0;
+    }
+
+    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+
   // Terminal auditor log export
   const handleExportLogsCSV = (logsToExport) => {
     let csvContent = "data:text/csv;charset=utf-8,";
